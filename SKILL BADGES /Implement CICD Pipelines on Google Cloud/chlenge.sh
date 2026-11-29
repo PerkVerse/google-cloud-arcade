@@ -33,10 +33,10 @@ gcloud config set deploy/region $REGION
 gcloud beta deploy apply --file clouddeploy-config/delivery-pipeline.yaml
 gcloud beta deploy delivery-pipelines describe web-app
 
-gcloud container clusters get-credentials cd-staging --zone $ZONE
-kubectl config rename-context gke_${PROJECT_ID}_${ZONE}_cd-staging cd-staging
-gcloud container clusters get-credentials cd-production --zone $ZONE
-kubectl config rename-context gke_${PROJECT_ID}_${ZONE}_cd-production cd-production
+gcloud container clusters get-credentials cd-staging --region $REGION
+kubectl config rename-context gke_${PROJECT_ID}_${REGION}_cd-staging cd-staging
+gcloud container clusters get-credentials cd-production --region $REGION
+kubectl config rename-context gke_${PROJECT_ID}_${REGION}_cd-production cd-production
 kubectl --context cd-staging apply -f kubernetes-config/web-app-namespace.yaml
 kubectl --context cd-production apply -f kubernetes-config/web-app-namespace.yaml
 
