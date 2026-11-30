@@ -260,14 +260,14 @@ run_remote() {
 REMOTE_PROXY=$(cat <<'EOS'
 cd "$HOME"
 if [ ! -x ./cloud_sql_proxy ]; then
-  wget -q https://dl.google.com/cloudsql/cloud_sql_proxy.linux.amd64 -O cloud_sql_proxy || exit 1
+wget -q https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.26.3/cloud-sql-proxy.linux.amd64 -O cloud_sql_proxy || exit 1
   chmod +x cloud_sql_proxy
 fi
 pkill -x cloud_sql_proxy >/dev/null 2>&1 || true
 sleep 1
-setsid nohup ./cloud_sql_proxy -instances="$SQL_CONNECTION=tcp:3306" > proxy.log 2>&1 < /dev/null &
+setsid nohup ./cloud_sql_proxy --port 3306 "$SQL_CONNECTION" > proxy.log 2>&1 < /dev/null &
 for i in $(seq 1 20); do
-  grep -q "Ready for new connections" proxy.log 2>/dev/null && { echo "Proxy is READY:"; cat proxy.log; exit 0; }
+  grep -qi "ready for new connections" proxy.log 2>/dev/null && { echo "Proxy is READY:"; cat proxy.log; exit 0; }
   sleep 2
 done
 echo "Proxy did not become ready. Log:"; cat proxy.log; exit 1
