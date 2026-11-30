@@ -131,11 +131,18 @@ rule
 
 # --------------------- Step 3: Task 1 - Enable APIs ------------------------
 header "STEP 3 of 7  ·  Task 1 · Enable the required APIs"
-enable_apis() {
-  gcloud services enable servicenetworking.googleapis.com sqladmin.googleapis.com \
-    compute.googleapis.com cloudresourcemanager.googleapis.com --quiet
-}
-retry "Enable Service Networking, SQL Admin and Compute APIs" enable_apis || exit 1
+for api in servicenetworking.googleapis.com sqladmin.googleapis.com; do
+  if gcloud services list --enabled --format='value(config.name)' 2>/dev/null | grep -qx "$api"; then
+    ok "$api already enabled"
+  else
+    info "Enabling $api ..."
+    if gcloud services enable "$api" --quiet 2>/dev/null; then
+      ok "$api enabled"
+    else
+      warn "$api CLI se enable nahi hui (permission nahi). Console se enable karo: APIs & Services > Library"
+    fi
+  fi
+done
 
 # --------------------- Step 4: Task 2 - Cloud SQL --------------------------
 header "STEP 4 of 7  ·  Task 2 · Create the Cloud SQL instance"
