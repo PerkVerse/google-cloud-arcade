@@ -287,16 +287,17 @@ for d in /var/www/html /var/www/html/wordpress /usr/share/wordpress; do
 done
 [ -z "$WP_DIR" ] && { echo "WordPress directory not found"; exit 1; }
 CFG="$WP_DIR/wp-config.php"
+SUDO=""; sudo -n true 2>/dev/null && SUDO="sudo -n"
 
 patch_cfg() {
-  sudo sed -i -E \
+   $SUDO sed -i -E \
    -e "s#define\( *['\"]DB_NAME['\"].*#define( 'DB_NAME', 'wordpress' );#" \
    -e "s#define\( *['\"]DB_USER['\"].*#define( 'DB_USER', 'root' );#" \
    -e "s#define\( *['\"]DB_PASSWORD['\"].*#define( 'DB_PASSWORD', '$DB_PASS' );#" \
    -e "s#define\( *['\"]DB_HOST['\"].*#define( 'DB_HOST', '$DB_HOST' );#" "$CFG"
 }
 
-if sudo test -f "$CFG"; then
+if [ -f "$CFG" ]; then
   patch_cfg
 else
   curl -s -o /dev/null -X POST "http://localhost/wp-admin/setup-config.php?step=2" \
@@ -304,10 +305,10 @@ else
     --data-urlencode "pwd=$DB_PASS" --data-urlencode "dbhost=$DB_HOST" \
     --data-urlencode "prefix=wp_" --data-urlencode "language=" --data-urlencode "submit=Submit"
   if ! sudo test -f "$CFG"; then
-    sudo cp "$WP_DIR/wp-config-sample.php" "$CFG" && patch_cfg
+      $SUDO cp "$WP_DIR/wp-config-sample.php" "$CFG" && patch_cfg
   fi
 fi
-sudo test -f "$CFG" || { echo "Could not create wp-config.php"; exit 1; }
+[ -f "$CFG" ] || { echo "Could not create wp-config.php"; exit 1; }
 
 OUT=$(curl -s -X POST "http://localhost/wp-admin/install.php?step=2" \
   --data-urlencode "weblog_title=Lab Blog" --data-urlencode "user_name=admin" \
