@@ -140,3 +140,8 @@ echo -e "\n${G}${B}================ ALL TASKS COMPLETED ================${N}"
 echo -e "  Now click ${B}'Check my progress'${N} for each task."
 }
 main
+
+echo -e "\n\033[1;32m=====================================================\033[0m"
+echo -e "\033[1;32m   🎉 LAB COMPLETED SUCCESSFULLY BY PERKVERSE!      \033[0m"
+echo -e "\033[1;32m   👉 Subscribe for Next Labs: youtube.com/@PerkVers \033[0m"
+echo -e "\033[1;32m=====================================================\033[0m\n"
