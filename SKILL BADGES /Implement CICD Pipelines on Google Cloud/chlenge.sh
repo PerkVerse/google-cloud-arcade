@@ -72,3 +72,8 @@ gcloud beta deploy rollouts list --delivery-pipeline web-app --release web-app-0
 gcloud deploy targets rollback cd-staging --delivery-pipeline=web-app --release=web-app-001 --quiet
 sleep 60
 gcloud beta deploy rollouts list --delivery-pipeline web-app --release web-app-001
+
+echo -e "\n\033[1;32m=====================================================\033[0m"
+echo -e "\033[1;32m   🎉 LAB COMPLETED SUCCESSFULLY BY PERKVERSE!      \033[0m"
+echo -e "\033[1;32m   👉 Subscribe for Next Labs: youtube.com/@PerkVers \033[0m"
+echo -e "\033[1;32m=====================================================\033[0m\n"
