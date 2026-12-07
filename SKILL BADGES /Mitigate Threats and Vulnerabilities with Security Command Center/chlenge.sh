@@ -18,4 +18,8 @@ echo "[5/5] Exporting findings to Cloud Storage..."; \
 gcloud storage buckets create gs://scc-export-bucket-$PROJECT_ID --location=$REGION --quiet 2>/dev/null || echo " - bucket already exists"; \
 gcloud scc findings list "projects/$PROJECT_ID" --format=json 2>/dev/null | jq -c '.[]' > findings.jsonl; \
 gcloud storage cp findings.jsonl gs://scc-export-bucket-$PROJECT_ID/findings.jsonl --quiet; \
-echo "=== All tasks finished. Ab har task ke liye 'Check my progress' dabao. ==="
+
+echo -e "\n\033[1;32m=====================================================\033[0m"
+echo -e "\033[1;32m   🎉 LAB COMPLETED SUCCESSFULLY BY PERKVERSE!      \033[0m"
+echo -e "\033[1;32m   👉 Subscribe for Next Labs: youtube.com/@PerkVers \033[0m"
+echo -e "\033[1;32m=====================================================\033[0m\n"
