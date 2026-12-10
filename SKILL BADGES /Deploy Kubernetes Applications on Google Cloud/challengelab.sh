@@ -13,11 +13,11 @@ fail() { echo -e "${R}  [!!] $1${N}"; }
 # Retry helper with LIVE output (nothing is hidden)
 run() {
   local desc="$1"; shift
-  for i in 1 2 3; do
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
     if eval "$@"; then ok "$desc"; return 0; fi
-    warn "$desc failed (attempt $i/3). Retrying in 5s..."
+    warn "$desc failed (attempt $i/12). Retrying in 15s..."
     gcloud auth configure-docker us-central1-docker.pkg.dev --quiet >/dev/null 2>&1
-    sleep 5
+    sleep 15
   done
   fail "$desc could not be completed."; return 1
 }
@@ -116,7 +116,7 @@ run "Image pushed to Artifact Registry" "docker push $FULL_IMAGE"
 
 # ---------- Task 4 ----------
 step "TASK 4: Create and expose deployment in Kubernetes"
-run "Cluster credentials fetched" "gcloud container clusters get-credentials valkyrie-dev --zone $ZONE"
+run "Cluster credentials fetched" "gcloud container clusters get-credentials valkyrie-dev --zone $ZONE" || return 1
 
 cd ~/valkyrie-app/k8s || return 1
 sed -i "s|image:.*|image: ${FULL_IMAGE}|g" deployment.yaml
