@@ -71,44 +71,23 @@ for s in researcher judge content-builder; do
   echo -n "$s agent card: "; curl -s -o /dev/null -w "%{http_code}\n" $(U $s)/a2a/agent/.well-known/agent-card.json
 done
 
-echo "=== Generating course ==="
-O=$(U orchestrator)
-APP=$(curl -s $O/list-apps | python3 -c "import sys,json;print(json.load(sys.stdin)[0])")
-curl -s -X POST $O/apps/$APP/users/u1/sessions/s1 -H 'Content-Type: application/json' -d '{}' >/dev/null
-curl -s -m 600 -X POST $O/run -H 'Content-Type: application/json' \
- -d '{"app_name":"'$APP'","user_id":"u1","session_id":"s1","new_message":{"role":"user","parts":[{"text":"Create a course about the history of cloud computing"}]}}' | head -c 600
-echo; echo "Frontend: $(U course-creator)"
 gen() {
-  BASE=$1
-  curl -s $BASE/openapi.json -o /tmp/oa.json
-  python3 - "$BASE" <<'PY'
-import sys, json, subprocess
-base = sys.argv[1]
-try:
-    paths = json.load(open('/tmp/oa.json'))['paths']
-except Exception as e:
-    print("openapi nahi mila:", e); sys.exit()
-posts = [p for p, v in paths.items() if 'post' in v]
-print("POST routes:", posts)
-topic = "Create a course about the history of coffee."
-for p in posts:
-    for k in ["message", "prompt", "topic", "query", "text", "input"]:
-        r = subprocess.run(["curl", "-s", "-m", "300", "-o", "/tmp/out.txt", "-w", "%{http_code}",
-                            "-X", "POST", base + p, "-H", "Content-Type: application/json",
-                            "-d", json.dumps({k: topic})], capture_output=True, text=True)
-        print(p, k, r.stdout)
-        if r.stdout.startswith("2"):
-            print(open('/tmp/out.txt').read()[:500]); sys.exit()
-PY
+  echo "Sending request to $1 ..."
+  curl -N -s -m 900 -X POST "$1/api/chat_stream" -H 'Content-Type: application/json' \
+    -d '{"message":"Create a course about the history of coffee."}' -o /tmp/out.txt -w "HTTP %{http_code}\n"
+  head -c 800 /tmp/out.txt; echo
 }
+wait_port() { for i in $(seq 1 90); do (echo >/dev/tcp/localhost/$1) 2>/dev/null && return 0; sleep 2; done; return 1; }
 
 echo "=== TASK 5: Local test ==="
 cd ~/multi-agent-system-skills-starter && source .env && chmod +x run_local.sh
 nohup ./run_local.sh > local.log 2>&1 &
-for i in $(seq 1 60); do curl -s -o /dev/null localhost:8080 && break; sleep 2; done
+for p in 8001 8002 8003 8004 8080; do echo -n "Waiting for port $p ... "; wait_port $p && echo up || echo TIMEOUT; done
+sleep 8
 gen http://localhost:8080
-tail -n 30 local.log
+echo "--- local log ---"; tail -n 25 local.log
 pkill -f uvicorn; pkill -f run_local.sh
 
 echo "=== TASK 6: Deployed frontend test ==="
 gen $(U course-creator)
+echo "Frontend: $(U course-creator)"
