@@ -65,3 +65,16 @@ gcloud run deploy orchestrator --source agents/orchestrator/ --region $REGION --
 gcloud run deploy course-creator --source app --region $REGION --allow-unauthenticated --memory 512Mi --quiet \
  --set-env-vars AGENT_SERVER_URL=$(U orchestrator),GOOGLE_CLOUD_PROJECT=$GOOGLE_CLOUD_PROJECT
 U course-creator
+echo "=== Services check ==="
+gcloud run services list --region $REGION --format='table(metadata.name,status.url)'
+for s in researcher judge content-builder; do
+  echo -n "$s agent card: "; curl -s -o /dev/null -w "%{http_code}\n" $(U $s)/a2a/agent/.well-known/agent-card.json
+done
+
+echo "=== Generating course ==="
+O=$(U orchestrator)
+APP=$(curl -s $O/list-apps | python3 -c "import sys,json;print(json.load(sys.stdin)[0])")
+curl -s -X POST $O/apps/$APP/users/u1/sessions/s1 -H 'Content-Type: application/json' -d '{}' >/dev/null
+curl -s -m 600 -X POST $O/run -H 'Content-Type: application/json' \
+ -d '{"app_name":"'$APP'","user_id":"u1","session_id":"s1","new_message":{"role":"user","parts":[{"text":"Create a course about the history of cloud computing"}]}}' | head -c 600
+echo; echo "Frontend: $(U course-creator)"
