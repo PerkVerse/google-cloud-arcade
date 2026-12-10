@@ -48,10 +48,16 @@ for f in agents/researcher/skills/SKILL.md agents/researcher/agent.py agents/jud
 done
 
 E="GOOGLE_CLOUD_PROJECT=$GOOGLE_CLOUD_PROJECT,GOOGLE_CLOUD_LOCATION=$GOOGLE_CLOUD_LOCATION,GOOGLE_GENAI_USE_VERTEXAI=true,MODEL=$MODEL"
-for s in researcher judge; do
-  gcloud run deploy $s --source agents/$s/ --region $REGION --allow-unauthenticated --memory 512Mi --set-env-vars $E --quiet &
-done
-gcloud run deploy content-builder --source agents/content_builder/ --region $REGION --allow-unauthenticated --memory 512Mi --set-env-vars $E --quiet &
+gcloud artifacts repositories create cloud-run-source-deploy --repository-format=docker --location=$REGION --quiet 2>/dev/null || true
+dep() {
+  for i in 1 2 3; do
+    gcloud run deploy "$1" --source "$2" --region $REGION --allow-unauthenticated --memory 512Mi --set-env-vars $E --quiet && return 0
+    echo "Retrying $1 ($i/3)..."; sleep 5
+  done
+}
+dep researcher agents/researcher/
+dep judge agents/judge/ &
+dep content-builder agents/content_builder/ &
 wait
 U() { gcloud run services describe $1 --region $REGION --format='value(status.url)'; }
 gcloud run deploy orchestrator --source agents/orchestrator/ --region $REGION --allow-unauthenticated --memory 512Mi --quiet \
