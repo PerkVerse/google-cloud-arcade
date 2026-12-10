@@ -78,3 +78,37 @@ curl -s -X POST $O/apps/$APP/users/u1/sessions/s1 -H 'Content-Type: application/
 curl -s -m 600 -X POST $O/run -H 'Content-Type: application/json' \
  -d '{"app_name":"'$APP'","user_id":"u1","session_id":"s1","new_message":{"role":"user","parts":[{"text":"Create a course about the history of cloud computing"}]}}' | head -c 600
 echo; echo "Frontend: $(U course-creator)"
+gen() {
+  BASE=$1
+  curl -s $BASE/openapi.json -o /tmp/oa.json
+  python3 - "$BASE" <<'PY'
+import sys, json, subprocess
+base = sys.argv[1]
+try:
+    paths = json.load(open('/tmp/oa.json'))['paths']
+except Exception as e:
+    print("openapi nahi mila:", e); sys.exit()
+posts = [p for p, v in paths.items() if 'post' in v]
+print("POST routes:", posts)
+topic = "Create a course about the history of coffee."
+for p in posts:
+    for k in ["message", "prompt", "topic", "query", "text", "input"]:
+        r = subprocess.run(["curl", "-s", "-m", "300", "-o", "/tmp/out.txt", "-w", "%{http_code}",
+                            "-X", "POST", base + p, "-H", "Content-Type: application/json",
+                            "-d", json.dumps({k: topic})], capture_output=True, text=True)
+        print(p, k, r.stdout)
+        if r.stdout.startswith("2"):
+            print(open('/tmp/out.txt').read()[:500]); sys.exit()
+PY
+}
+
+echo "=== TASK 5: Local test ==="
+cd ~/multi-agent-system-skills-starter && source .env && chmod +x run_local.sh
+nohup ./run_local.sh > local.log 2>&1 &
+for i in $(seq 1 60); do curl -s -o /dev/null localhost:8080 && break; sleep 2; done
+gen http://localhost:8080
+tail -n 30 local.log
+pkill -f uvicorn; pkill -f run_local.sh
+
+echo "=== TASK 6: Deployed frontend test ==="
+gen $(U course-creator)
