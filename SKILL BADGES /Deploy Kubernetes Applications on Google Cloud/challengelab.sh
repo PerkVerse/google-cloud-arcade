@@ -38,16 +38,19 @@ echo -e "${B}${C}  ====== GSP318 : Kubernetes Challenge Lab - Auto Solver ======
 # ---------- User input section ----------
 while true; do
   step "Enter your configuration (press Enter to use the default)"
-  ask "Repository name" "valkyrie-repo" '^[a-z][a-z0-9-]*$' "Lowercase letters, numbers, hyphens only."
+  ask "Repository name" "valkyrie-docker-repo" '^[a-z][a-z0-9-]*$' "Lowercase letters, numbers, hyphens only."
   REPO="$ANSWER"
   ask "Docker image name" "valkyrie-app" '^[a-z0-9][a-z0-9._-]*$' "Lowercase letters, numbers, . - _ only."
   IMAGE="$ANSWER"
-  ask "Image tag" "v0.0.1" '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$' "Letters, numbers, . - _ only."
+  ask "Image tag" "v0.0.2" '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$' "Letters, numbers, . - _ only."
   TAG="$ANSWER"
+  ask "Enter Zone :-" "us-central1-f" '^[a-z]+-[a-z]+[0-9]+-[a-z]$' "Example: us-central1-f"
+  ZONE_INPUT="$ANSWER"
   echo
   echo -e "  Repository : ${B}$REPO${N}"
   echo -e "  Image      : ${B}$IMAGE${N}"
   echo -e "  Tag        : ${B}$TAG${N}"
+  echo -e "  Zone       : ${B}$ZONE_INPUT${N}"
   read -r -p "$(echo -e "  ${B}Continue with these values? [Y/n]: ${N}")" CONFIRM
   case "${CONFIRM:-Y}" in [Yy]*) break ;; *) warn "Enter the values again." ;; esac
 done
@@ -55,8 +58,7 @@ done
 # ---------- Auto-detect environment ----------
 step "Detecting project, zone and region"
 export PROJECT_ID=$(gcloud config get-value project 2>/dev/null)
-export ZONE=$(timeout 60 gcloud container clusters list --filter="name=valkyrie-dev" --format="value(location)" 2>/dev/null | head -n1)
-[ -z "$ZONE" ] && export ZONE="us-central1-c"
+export ZONE="$ZONE_INPUT"
 export REGION="${ZONE%-*}"
 export REPO_REGION="us-central1"
 export FULL_IMAGE="${REPO_REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/${IMAGE}:${TAG}"
@@ -70,6 +72,7 @@ echo -e "  Image      : ${B}$FULL_IMAGE${N}"
 # ---------- Task 1 ----------
 step "TASK 1: Create Docker image and store Dockerfile"
 cd ~ || return 1
+source <(gcloud storage cat gs://spls/gsp318/script.sh)
 
 warn "Checking Docker daemon..."
 for i in $(seq 1 12); do docker info >/dev/null 2>&1 && break; echo "  waiting for Docker... ($i/12)"; sleep 5; done
